@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Pemesanan Pelanggan</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 15px; background: #f9f9f9; }
+        .card { background: white; padding: 20px; border-radius: 10px; border: 2px solid #222; }
+        h2 { border-bottom: 2px solid #222; padding-bottom: 8px; margin-top: 0; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 8px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #eee; }
+        .btn-kirim { width: 100%; background: #28a745; color: white; padding: 12px; border: none; font-size: 16px; font-weight: bold; border-radius: 5px; cursor: pointer; }
+        
+        /* CSS UNTUK MODAL POPUP KONFIRMASI */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 400px;
+            width: 90%;
+            border: 2px solid #222;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .modal-box h3 { margin-top: 0; border-bottom: 2px solid #222; padding-bottom: 8px; }
+        .detail-item { margin: 8px 0; font-size: 14px; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-batal { flex: 1; background: #dc3545; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .btn-konfirmasi { flex: 1; background: #28a745; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>📝 FORM PEMESANAN (KLIEN)</h2>
+        
+        <div class="input-group">
+            <label>Atur Nama:</label>
+            <input type="text" id="klien-nama" placeholder="Ketik nama kamu...">
+        </div>
+
+        <div class="input-group">
+            <label>No. Meja (List):</label>
+            <select id="klien-meja">
+                <option value="Meja 1">Meja 1</option>
+                <option value="Meja 2">Meja 2</option>
+                <option value="Meja 3">Meja 3</option>
+                <option value="Meja 4">Meja 4</option>
+                <option value="Meja 5">Meja 5</option>
+            </select>
+        </div>
+
+        <h3>🍽️ Pilih Menu & Jumlah:</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Menu</th>
+                    <th>Harga</th>
+                    <th>Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Nasi Goreng</td>
+                    <td>Rp 15.000</td>
+                    <td><input type="number" class="menu-qty" data-nama="Nasi Goreng" data-harga="15000" value="0" min="0" onchange="hitungTotal()"></td>
+                </tr>
+                <tr>
+                    <td>Mie Goreng</td>
+                    <td>Rp 12.000</td>
+                    <td><input type="number" class="menu-qty" data-nama="Mie Goreng" data-harga="12000" value="0" min="0" onchange="hitungTotal()"></td>
+                </tr>
+                <tr>
+                    <td>Es Teh Manis</td>
+                    <td>Rp 5.000</td>
+                    <td><input type="number" class="menu-qty" data-nama="Es Teh Manis" data-harga="5000" value="0" min="0" onchange="hitungTotal()"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="input-group">
+            <label>Catatan Tambahan:</label>
+            <input type="text" id="klien-tambahan" placeholder="Contoh: Pedas / Pedas Sedang / Tanpa Bawang">
+        </div>
+
+        <h3 style="text-align: right;">Total Bayar: <span id="view-total">Rp 0</span></h3>
+        <button class="btn-kirim" onclick="bukaModalKonfirmasi()">🚀 KIRIM PESANAN</button>
+    </div>
+
+    <!-- POPUP MODAL KONFIRMASI -->
+    <div id="modalKonfirmasi" class="modal-overlay">
+        <div class="modal-box">
+            <h3>🔍 Cek Pesanan Kamu</h3>
+            <div class="detail-item"><strong>Nama:</strong> <span id="conf-nama"></span></div>
+            <div class="detail-item"><strong>No. Meja:</strong> <span id="conf-meja"></span></div>
+            <div class="detail-item"><strong>Pesanan:</strong> <br><span id="conf-pesanan" style="color: #0056b3;"></span></div>
+            <div class="detail-item"><strong>Catatan:</strong> <span id="conf-tambahan"></span></div>
+            <hr>
+            <div class="detail-item" style="font-size: 16px;"><strong>Total Bayar:</strong> <strong id="conf-total" style="color: green;"></strong></div>
+            
+            <div class="modal-btns">
+                <button class="btn-batal" onclick="tutupModal()">✏️ Edit Lagi</button>
+                <button id="btnProsesKirim" class="btn-konfirmasi" onclick="prosesKirimSekarang()">✅ Kirim Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycby-yE-4-1C8EIRTXfb-8CjocFLkZGf367PW_9BMhFVrkXQ9iKuETxOT9rlYdXcHN70B/exec";
+
+        let totalHargaGlobal = 0;
+        let payloadGlobal = null; // Menyimpan data sementara sebelum dikirim
+
+        function hitungTotal() {
+            let inputs = document.querySelectorAll('.menu-qty');
+            totalHargaGlobal = 0;
+            inputs.forEach(input => {
+                let qty = parseInt(input.value) || 0;
+                let harga = parseInt(input.getAttribute('data-harga'));
+                totalHargaGlobal += qty * harga;
+            });
+            document.getElementById('view-total').innerText = "Rp " + totalHargaGlobal.toLocaleString('id-ID');
+        }
+
+        // 1. Fungsi Buka Modal & Tampilkan Ringkasan Pesanan
+        function bukaModalKonfirmasi() {
+            let nama = document.getElementById('klien-nama').value.trim();
+            let meja = document.getElementById('klien-meja').value;
+            let tambahan = document.getElementById('klien-tambahan').value.trim() || "-";
+
+            if (!nama) { alert("Isi nama kamu dulu ya!"); return; }
+            if (totalHargaGlobal === 0) { alert("Pilih minimal 1 makanan/minuman!"); return; }
+
+            let listPesanan = [];
+            document.querySelectorAll('.menu-qty').forEach(input => {
+                let qty = parseInt(input.value) || 0;
+                if (qty > 0) {
+                    listPesanan.push(input.getAttribute('data-nama') + " (" + qty + "x)");
+                }
+            });
+
+            // Simpan data di variabel global
+            payloadGlobal = {
+                tanggal: new Date().toISOString().split('T')[0],
+                nama: nama,
+                noMeja: meja,
+                pesanan: listPesanan.join(", "),
+                tambahan: tambahan,
+                totalHarga: totalHargaGlobal
+            };
+
+            // Masukkan data ke dalam Modal Pop-up
+            document.getElementById('conf-nama').innerText = payloadGlobal.nama;
+            document.getElementById('conf-meja').innerText = payloadGlobal.noMeja;
+            document.getElementById('conf-pesanan').innerText = payloadGlobal.pesanan;
+            document.getElementById('conf-tambahan').innerText = payloadGlobal.tambahan;
+            document.getElementById('conf-total').innerText = "Rp " + payloadGlobal.totalHarga.toLocaleString('id-ID');
+
+            // Tampilkan Modal
+            document.getElementById('modalKonfirmasi').style.display = 'flex';
+        }
+
+        // 2. Fungsi Tutup Modal jika ingin edit lagi
+        function tutupModal() {
+            document.getElementById('modalKonfirmasi').style.display = 'none';
+        }
+
+        // 3. Fungsi Kirim Data Sebenarnya ke Google Sheets
+        function prosesKirimSekarang() {
+            if (!payloadGlobal) return;
+
+            let btnKirim = document.getElementById('btnProsesKirim');
+            btnKirim.innerText = "⏳ Mengirim...";
+            btnKirim.disabled = true;
+
+            fetch(URL_GOOGLE_SCRIPT, {
+                method: "POST",
+                body: JSON.stringify(payloadGlobal)
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert("✅ Pesanan kamu berhasil dikirim ke Kasir!");
+                location.reload();
+            })
+            .catch(err => {
+                alert("Gagal kirim pesanan: " + err);
+                btnKirim.innerText = "✅ Kirim Sekarang";
+                btnKirim.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
